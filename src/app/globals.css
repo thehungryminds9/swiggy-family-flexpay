@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-swiggy: #ff5200;
+  --color-swiggy-hover: #e64a00;
+  --color-swiggy-dark: #d94700;
+  --color-surface-bg: #fff8f5;
+  --color-surface-card: #fffdfc;
+  --color-surface-tint: #fff7f2;
+  --color-surface-soft: #fff2ea;
+  --color-surface-peach: #ffede3;
+  --color-surface-border: #f2e6e0;
+  --color-surface-border-strong: #f2d8c9;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: light;
+  --swiggy-orange: #ff5200;
+  --bg-warm: #fff8f5;
+  --card-bg: #fffdfc;
+  --border-warm: #f2e6e0;
+}
+
+html,
+body {
+  background-color: #fff8f5;
+  color: #0f172a;
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  min-height: 100dvh;
+}
+
+/* Smooth safe-area utilities for iOS notch/home indicator & Android cutouts */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Crisp warm card elevation matching MagicPath design */
+.flexpay-card {
+  background-color: #fffdfc;
+  border: 1px solid #f2e6e0;
+  border-radius: 1rem;
+  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.05),
+    0 1px 2px -1px rgba(15, 23, 42, 0.04);
+}
+
+.flexpay-hero-gradient {
+  background: linear-gradient(135deg, #ff5f14 0%, #ff5200 55%, #ec4300 100%);
+  box-shadow: 0 14px 32px -12px rgba(255, 82, 0, 0.45);
+}
+
+/* Prevent iOS Safari auto-zoom on form inputs */
+@media (max-width: 767px) {
+  input[type="number"],
+  input[type="text"],
+  input[type="search"],
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Styled custom range slider for Family FlexPay split allocator */
+input[type="range"].flexpay-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 9999px;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].flexpay-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #ff5200;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgba(255, 82, 0, 0.45);
+  transition: transform 0.15s ease;
+}
+
+input[type="range"].flexpay-slider::-webkit-slider-thumb:active {
+  transform: scale(1.12);
+}
+
+input[type="range"].flexpay-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #ff5200;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgba(255, 82, 0, 0.45);
+}
+
+/* Touch friendly tap targets */
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
