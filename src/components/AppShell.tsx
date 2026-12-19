@@ -513,16 +513,8 @@ export function AppShell({
           {children}
 
           {/* Persistent Footer */}
-          <footer className="mt-10 border-t border-[#F2E6E0] pt-5 text-center text-[11px] leading-relaxed text-slate-400">
-            <div className="font-semibold text-slate-500">
-              © 2026 Thehungryminds. All rights reserved.
-            </div>
-            <div className="mt-1">
-              Family FlexPay · Swiggy-inspired concept prototype v1.0 ·
-              Illustrative data · No real payments ·{" "}
-              {mcpConnected ? "Live Swiggy MCP linked" : "Demo catalog active"}{" "}
-              · Not an official Swiggy product
-            </div>
+          <footer className="mt-10 border-t border-[#F2E6E0] pt-5 text-center text-[11px] font-semibold text-slate-500">
+            © 2026 Thehungryminds. All rights reserved.
           </footer>
         </main>
       </div>

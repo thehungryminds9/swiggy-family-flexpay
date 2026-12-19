@@ -183,8 +183,7 @@ export function AuthView({
           </div>
 
           <p className="text-xs text-slate-400">
-            © 2026 Thehungryminds. All rights reserved. · Independent student
-            competition concept.
+            © 2026 Thehungryminds. All rights reserved.
           </p>
         </div>
 
