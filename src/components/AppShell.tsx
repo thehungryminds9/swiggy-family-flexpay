@@ -54,8 +54,8 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     id: "pilot",
-    label: "Pilot insights",
-    shortLabel: "Pilot",
+    label: "Research & Pilot",
+    shortLabel: "Research",
     icon: BarChart3,
   },
 ];
@@ -82,8 +82,8 @@ const SCREEN_TITLES: Record<ScreenId, Record<UserRole, string>> = {
     parent: "Privacy & access",
   },
   pilot: {
-    student: "Pilot performance",
-    parent: "Pilot performance",
+    student: "Research & Pilot Model",
+    parent: "Research & Pilot Model",
   },
 };
 

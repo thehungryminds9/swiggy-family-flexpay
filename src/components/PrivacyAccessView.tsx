@@ -104,6 +104,58 @@ export function PrivacyAccessView({
             </div>
           )}
 
+          {isStudent && (
+            <div>
+              <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Research-guided quick presets (S13 n=32 · P10 n=16)
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdatePrivacy({
+                      shareRestaurantName: false,
+                      shareFoodItems: false,
+                      shareFoodCategory: false,
+                      shareOrderTotal: false,
+                    })
+                  }
+                  className="rounded-full border border-[#F2D8C9] bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-[#FF5200] hover:text-[#FF5200]"
+                >
+                  Budget only (Private)
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdatePrivacy({
+                      shareRestaurantName: false,
+                      shareFoodItems: false,
+                      shareFoodCategory: false,
+                      shareOrderTotal: true,
+                    })
+                  }
+                  className="rounded-full border border-[#FF5200]/40 bg-[#FFF2EA] px-3 py-1.5 text-[11px] font-bold text-[#D94700] hover:bg-[#FFEDE3]"
+                >
+                  Amounts, no items (11/32 · 5/16)
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdatePrivacy({
+                      shareRestaurantName: true,
+                      shareFoodItems: true,
+                      shareFoodCategory: true,
+                      shareOrderTotal: true,
+                    })
+                  }
+                  className="rounded-full border border-[#F2D8C9] bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-[#FF5200] hover:text-[#FF5200]"
+                >
+                  Full order details (8/32 · 1/16)
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="divide-y divide-[#F2E6E0]">
             {TOGGLES.map((item) => {
               const enabled = privacy[item.key];

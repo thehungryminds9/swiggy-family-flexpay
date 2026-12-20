@@ -168,16 +168,31 @@ export async function POST(req: NextRequest) {
       }
 
       case "request_funds": {
+        if (data.requestType === "top_up") {
+          const { data: existing } = await supabase
+            .from("contribution_requests")
+            .select("id")
+            .eq("family_link_id", familyLinkId)
+            .eq("request_type", "top_up")
+            .eq("status", "pending")
+            .limit(1);
+          if (existing && existing.length > 0) {
+            return NextResponse.json(
+              { error: "A pending top-up request already exists.", persisted: false },
+              { status: 409 }
+            );
+          }
+        }
+        // Store neutral note so restaurant/item details never leak in Parent approval cards
         await supabase.from("contribution_requests").insert({
           family_link_id: familyLinkId,
           ref_code: makeCode("REQ"),
           request_type: data.requestType,
           amount: data.amount,
           note:
-            data.note ??
-            (data.requestType === "order_payment"
-              ? `Order payment request · ${data.orderSummary?.itemSummary ?? "Food order"}`
-              : "One-time food budget support"),
+            data.requestType === "order_payment"
+              ? "Order payment approval request"
+              : "One-time food budget support",
           order_summary: data.orderSummary ?? null,
           status: "pending",
         });
@@ -185,15 +200,27 @@ export async function POST(req: NextRequest) {
       }
 
       case "resolve_request": {
-        await supabase
+        const { data: updatedReq } = await supabase
           .from("contribution_requests")
           .update({
             status: data.decision,
             resolved_at: new Date().toISOString(),
           })
-          .eq("ref_code", data.refCode);
+          .eq("ref_code", data.refCode)
+          .eq("status", "pending")
+          .select("order_summary")
+          .maybeSingle();
 
-        if (data.decision === "approved" && data.requestType === "top_up") {
+        if (!updatedReq) {
+          return NextResponse.json(
+            { error: "Request already resolved.", persisted: false },
+            { status: 409 }
+          );
+        }
+
+        const isApproved = data.decision === "approved";
+
+        if (isApproved && data.requestType === "top_up") {
           const { data: b } = await supabase
             .from("family_budgets")
             .select("available_balance, total_contributed")
@@ -209,24 +236,60 @@ export async function POST(req: NextRequest) {
               })
               .eq("family_link_id", familyLinkId);
           }
+        } else if (isApproved && data.requestType === "order_payment") {
+          const { data: b } = await supabase
+            .from("family_budgets")
+            .select("monthly_spent, weekly_spent")
+            .eq("family_link_id", familyLinkId)
+            .single();
+          if (b) {
+            await supabase
+              .from("family_budgets")
+              .update({
+                monthly_spent: b.monthly_spent + data.amount,
+                weekly_spent: b.weekly_spent + data.amount,
+                updated_at: new Date().toISOString(),
+              })
+              .eq("family_link_id", familyLinkId);
+          }
         }
+
+        const orderSummary = updatedReq.order_summary as
+          | { restaurantName?: string; itemSummary?: string; orderTotal?: number }
+          | null;
 
         await supabase.from("flexpay_transactions").insert({
           family_link_id: familyLinkId,
           tx_code: data.refCode,
-          tx_type: "request_approved",
-          title:
-            data.decision === "approved"
-              ? "Approved contribution"
-              : "Request declined",
+          tx_type: !isApproved
+            ? "request_declined"
+            : data.requestType === "order_payment"
+              ? "parent_paid_order"
+              : "request_approved",
+          title: !isApproved
+            ? "Request declined"
+            : data.requestType === "order_payment"
+              ? "Parent-paid order"
+              : "Approved contribution",
+          restaurant_name: orderSummary?.restaurantName ?? null,
           item_summary:
-            data.requestType === "order_payment"
-              ? "Direct order payment request"
-              : "One-time food budget support",
+            orderSummary?.itemSummary ??
+            (!isApproved
+              ? "Contribution request declined"
+              : "One-time food budget support"),
+          order_total: orderSummary?.orderTotal ?? null,
           family_amount: data.amount,
-          direction: "credit",
-          status: data.decision === "approved" ? "Added" : "Declined",
-          refundable: false,
+          direction: !isApproved
+            ? "neutral"
+            : data.requestType === "order_payment"
+              ? "debit"
+              : "credit",
+          status: !isApproved
+            ? "Declined"
+            : data.requestType === "order_payment"
+              ? "Completed"
+              : "Added",
+          refundable: isApproved && data.requestType === "order_payment",
           display_date: displayDate,
         });
         break;
