@@ -13,6 +13,7 @@ export type PaymentMode =
   | "flexpay_upi"
   | "flexpay_cod"
   | "flexpay_upi_cash"
+  | "upi_cash"
   | "parent_pay_order"
   | "personal_upi"
   | "cod";

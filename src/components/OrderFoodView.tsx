@@ -101,6 +101,13 @@ const PAYMENT_OPTIONS: {
     icon: Banknote,
   },
   {
+    id: "upi_cash",
+    label: "Personal UPI + cash at delivery",
+    desc: "Split between your own UPI and cash — no parent money or approval needed.",
+    phase: "Phase 2",
+    icon: Smartphone,
+  },
+  {
     id: "flexpay_upi_cash",
     label: "Family FlexPay + UPI + cash (3-way)",
     desc: "Proposed signature flow: parent support + student UPI + pocket cash.",
@@ -140,9 +147,9 @@ const PAYMENT_GROUPS = [
   {
     id: "split",
     title: "Split payment",
-    subtitle: "Mix Family + UPI / Cash",
+    subtitle: "UPI + Cash, or add Family",
     badge: "Popular",
-    modes: ["flexpay_upi", "flexpay_cod", "flexpay_upi_cash"] as PaymentMode[],
+    modes: ["upi_cash", "flexpay_upi", "flexpay_cod", "flexpay_upi_cash"] as PaymentMode[],
   },
   {
     id: "parent",
@@ -387,6 +394,12 @@ export function OrderFoodView({
         upiLeg = Math.min(studentUpiShare, studentRemainder);
         cashLeg = Math.max(0, studentRemainder - upiLeg);
         phaseTag = "Phase 3";
+        break;
+      }
+      case "upi_cash": {
+        upiLeg = Math.min(Math.max(0, studentUpiShare), orderTotal);
+        cashLeg = Math.max(0, orderTotal - upiLeg);
+        phaseTag = "Phase 2";
         break;
       }
       case "parent_pay_order":
@@ -1364,6 +1377,14 @@ export function OrderFoodView({
                           onClick={() => {
                             setPaymentMode(opt.id);
                             setFailureBanner(false);
+                            if (
+                              opt.id === "upi_cash" &&
+                              (studentUpiShare <= 0 || studentUpiShare >= orderTotal)
+                            ) {
+                              setStudentUpiShare(
+                                Math.round(orderTotal / 2 / 10) * 10
+                              );
+                            }
                           }}
                           className={`flex w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left transition ${
                             active
@@ -1417,6 +1438,19 @@ export function OrderFoodView({
                       </span>
                       <button
                         type="button"
+                        onClick={() =>
+                          applyPreset(
+                            "upi_cash",
+                            0,
+                            Math.round(orderTotal / 2 / 10) * 10
+                          )
+                        }
+                        className="rounded-full border border-indigo-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-indigo-700 hover:border-indigo-500 hover:bg-indigo-50"
+                      >
+                        UPI + Cash (no parent)
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => applyPreset("flexpay_upi_cash", 150, 100)}
                         className="rounded-full border border-[#F2D8C9] bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-800 hover:border-[#FF5200] hover:text-[#FF5200]"
                       >
@@ -1459,42 +1493,56 @@ export function OrderFoodView({
                       Payment split
                     </div>
                     <p className="mt-1 text-[11px] text-slate-500">
-                      Eligible family limit:{" "}
-                      <strong className="text-slate-800">
-                        {formatINR(maxAllowedFamily)}
-                      </strong>
+                      {paymentMode === "upi_cash" ||
+                      paymentMode === "personal_upi" ||
+                      paymentMode === "cod" ? (
+                        <span className="font-semibold text-emerald-700">
+                          No parent contribution · Paid only by you
+                        </span>
+                      ) : (
+                        <>
+                          Eligible family limit:{" "}
+                          <strong className="text-slate-800">
+                            {formatINR(maxAllowedFamily)}
+                          </strong>
+                        </>
+                      )}
                     </p>
 
-                    {(paymentMode === "flexpay_upi" ||
+                    {(paymentMode === "upi_cash" ||
+                      paymentMode === "flexpay_upi" ||
                       paymentMode === "flexpay_cod" ||
                       paymentMode === "flexpay_upi_cash") && (
                       <div className="mt-4 space-y-4 border-t border-[#F2D8C9] pt-4">
-                        <div>
-                          <div className="flex items-center justify-between text-xs font-semibold">
-                            <span className="text-slate-700">
-                              Parent contribution
-                            </span>
-                            <span className="text-sm font-extrabold text-[#FF5200]">
-                              {formatINR(displayedSplit.parentLeg)}
-                            </span>
+                        {paymentMode !== "upi_cash" && (
+                          <div>
+                            <div className="flex items-center justify-between text-xs font-semibold">
+                              <span className="text-slate-700">
+                                Parent contribution
+                              </span>
+                              <span className="text-sm font-extrabold text-[#FF5200]">
+                                {formatINR(displayedSplit.parentLeg)}
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min={0}
+                              max={maxAllowedFamily}
+                              step={10}
+                              value={displayedSplit.parentLeg}
+                              onChange={(e) =>
+                                setFamilyContrib(Number(e.target.value))
+                              }
+                              className="flexpay-slider mt-2 w-full"
+                              style={{
+                                background: `linear-gradient(to right, #FF5200 ${sliderPct}%, #FFE4D5 ${sliderPct}%)`,
+                              }}
+                            />
                           </div>
-                          <input
-                            type="range"
-                            min={0}
-                            max={maxAllowedFamily}
-                            step={10}
-                            value={displayedSplit.parentLeg}
-                            onChange={(e) =>
-                              setFamilyContrib(Number(e.target.value))
-                            }
-                            className="flexpay-slider mt-2 w-full"
-                            style={{
-                              background: `linear-gradient(to right, #FF5200 ${sliderPct}%, #FFE4D5 ${sliderPct}%)`,
-                            }}
-                          />
-                        </div>
+                        )}
 
-                        {paymentMode === "flexpay_upi_cash" && (
+                        {(paymentMode === "upi_cash" ||
+                          paymentMode === "flexpay_upi_cash") && (
                           <div>
                             <div className="flex items-center justify-between text-xs font-semibold">
                               <span className="text-slate-700">
@@ -1549,6 +1597,12 @@ export function OrderFoodView({
                                 }%)`,
                               }}
                             />
+                            {paymentMode === "upi_cash" && (
+                              <div className="mt-2 flex items-center justify-between text-[11px] font-semibold text-emerald-700">
+                                <span>Cash due to rider</span>
+                                <span>{formatINR(displayedSplit.cashLeg)}</span>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
@@ -1609,12 +1663,19 @@ export function OrderFoodView({
 
                   {/* Numeric Breakdown */}
                   <div className="space-y-2 rounded-2xl border border-[#F2E6E0] bg-white p-4 text-xs">
-                    <div className="flex justify-between text-slate-600">
-                      <span>Family contribution</span>
-                      <span className="font-semibold text-slate-900">
-                        {formatINR(displayedSplit.parentLeg)}
-                      </span>
-                    </div>
+                    {!(
+                      displayedSplit.parentLeg === 0 &&
+                      (paymentMode === "upi_cash" ||
+                        paymentMode === "personal_upi" ||
+                        paymentMode === "cod")
+                    ) && (
+                      <div className="flex justify-between text-slate-600">
+                        <span>Family contribution</span>
+                        <span className="font-semibold text-slate-900">
+                          {formatINR(displayedSplit.parentLeg)}
+                        </span>
+                      </div>
+                    )}
                     {displayedSplit.parentRequestLeg > 0 && (
                       <div className="flex justify-between text-slate-600">
                         <span>Parent payment request</span>
