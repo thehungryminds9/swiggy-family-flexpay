@@ -6,6 +6,11 @@ import { AlertCircle, CheckCircle2, Info } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { NotificationDrawer } from "@/components/NotificationDrawer";
 import { OverviewView } from "@/components/OverviewView";
+import {
+  hasSeenSplash,
+  SplashOverlay,
+  WelcomeGate,
+} from "@/components/SplashGate";
 import { useAuthSession } from "@/lib/useAuthSession";
 import { useFlexPayStore } from "@/lib/useFlexPayStore";
 import type { NotificationItem, ScreenId, UserRole } from "@/types/flexpay";
@@ -46,8 +51,15 @@ export function FamilyFlexPayApp() {
   const [role, setRole] = useState<UserRole>("student");
   const [activeScreen, setActiveScreen] = useState<ScreenId>("overview");
   const [notifOpen, setNotifOpen] = useState(false);
+  const [showSplash, setShowSplash] = useState(true);
 
-  const { session, logout } = useAuthSession();
+  const { session, authReady, quickDemoLogin, logout } = useAuthSession();
+
+  useEffect(() => {
+    if (hasSeenSplash()) {
+      setShowSplash(false);
+    }
+  }, []);
 
   const {
     state,
@@ -152,11 +164,33 @@ export function FamilyFlexPayApp() {
 
   const handleSignOut = async () => {
     await logout();
-    pushToast("Signed out. Continuing in quick demo mode.", "info");
+    pushToast("Signed out successfully.", "info");
   };
+
+  const handleQuickDemo = (demoRole: UserRole) => {
+    const demoSession = quickDemoLogin(demoRole);
+    setRole(demoSession.role);
+    setActiveScreen("overview");
+    pushToast(
+      `Entered ${demoRole === "student" ? "Student" : "Parent"} demo mode.`,
+      "info"
+    );
+  };
+
+  // Show Sign in / Sign up Welcome screen (with animated logo splash on first visit)
+  // instead of jumping straight into the demo account.
+  if (!authReady || !session) {
+    return (
+      <>
+        {showSplash && <SplashOverlay onDone={() => setShowSplash(false)} />}
+        <WelcomeGate onQuickDemo={handleQuickDemo} />
+      </>
+    );
+  }
 
   return (
     <>
+      {showSplash && <SplashOverlay onDone={() => setShowSplash(false)} />}
       <AppShell
         role={role}
         onRoleChange={setRole}
