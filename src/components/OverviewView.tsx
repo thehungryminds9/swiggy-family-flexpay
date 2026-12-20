@@ -20,7 +20,11 @@ import {
   Wallet,
 } from "lucide-react";
 import { FlexStreakCard } from "@/components/FlexStreakCard";
-import { formatINR } from "@/lib/demo-data";
+import {
+  formatINR,
+  formatSignedINR,
+  getParentVisibleRequestNote,
+} from "@/lib/demo-data";
 import type {
   AppState,
   ContributionRequest,
@@ -74,6 +78,9 @@ export function OverviewView({
   const monthlyRemaining = Math.max(0, budget.monthlyLimit - budget.monthlySpent);
   const weeklyRemaining = Math.max(0, budget.weeklyLimit - budget.weeklySpent);
   const firstPending = pendingRequests[0];
+  const hasPendingTopUp = pendingRequests.some(
+    (r) => r.status === "pending" && r.requestType === "top_up"
+  );
 
   const handleToggleEditLimits = () => {
     if (editingLimits) {
@@ -415,10 +422,13 @@ export function OverviewView({
             </div>
             <button
               type="button"
+              disabled={hasPendingTopUp}
               onClick={() => onRequestFunds(requestAmount || 150)}
-              className="mt-4 w-full rounded-full bg-[#FF5200] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#E64A00]"
+              className="mt-4 w-full rounded-full bg-[#FF5200] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#E64A00] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
             >
-              Request {formatINR(requestAmount || 150)}
+              {hasPendingTopUp
+                ? "Top-up request pending"
+                : `Request ${formatINR(requestAmount || 150)}`}
             </button>
           </div>
         </div>
@@ -470,13 +480,19 @@ export function OverviewView({
                   </div>
                   <div
                     className={`text-sm font-bold ${
-                      tx.direction === "credit"
-                        ? "text-emerald-600"
-                        : "text-slate-900"
+                      tx.status === "Declined" || tx.direction === "neutral"
+                        ? "text-slate-400"
+                        : tx.direction === "credit"
+                          ? "text-emerald-600"
+                          : "text-slate-900"
                     }`}
                   >
-                    {tx.direction === "credit" ? "+" : "−"}
-                    {formatINR(tx.familyAmount)}
+                    {formatSignedINR(tx.familyAmount, tx.direction, tx.status)}
+                    {tx.status === "Declined" && (
+                      <span className="ml-1 text-[10px] font-semibold text-red-600">
+                        (Declined)
+                      </span>
+                    )}
                   </div>
                 </div>
               ))}
@@ -633,7 +649,7 @@ export function OverviewView({
                       : "a contribution"}
                   </div>
                   <div className="text-xs text-slate-500">
-                    {req.note} ·{" "}
+                    {getParentVisibleRequestNote(req, state.privacy)} ·{" "}
                     <span className="font-bold text-slate-900">
                       {formatINR(req.amount)}
                     </span>
@@ -899,13 +915,19 @@ export function OverviewView({
                 </div>
                 <div
                   className={`font-bold ${
-                    tx.direction === "credit"
-                      ? "text-emerald-600"
-                      : "text-slate-900"
+                    tx.status === "Declined" || tx.direction === "neutral"
+                      ? "text-slate-400"
+                      : tx.direction === "credit"
+                        ? "text-emerald-600"
+                        : "text-slate-900"
                   }`}
                 >
-                  {tx.direction === "credit" ? "+" : "−"}
-                  {formatINR(tx.familyAmount)}
+                  {formatSignedINR(tx.familyAmount, tx.direction, tx.status)}
+                  {tx.status === "Declined" && (
+                    <span className="ml-1 text-[10px] font-semibold text-red-600">
+                      (Declined)
+                    </span>
+                  )}
                 </div>
               </div>
             ))}

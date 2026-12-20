@@ -1,4 +1,9 @@
-import { AppState, MenuItem, TransactionRecord } from "@/types/flexpay";
+import {
+  AppState,
+  ContributionRequest,
+  MenuItem,
+  TransactionRecord,
+} from "@/types/flexpay";
 
 export const DEMO_IDS = {
   studentId: "11111111-1111-4111-8111-111111111111",
@@ -271,16 +276,58 @@ export function formatTimestampLabel(): string {
   })}`;
 }
 
+export function formatSignedINR(
+  amount: number,
+  direction: TransactionRecord["direction"],
+  status?: TransactionRecord["status"]
+): string {
+  if (status === "Declined" || direction === "neutral") {
+    return `${formatINR(amount)}`;
+  }
+  return `${direction === "credit" ? "+" : "−"}${formatINR(amount)}`;
+}
+
+export function getParentVisibleRequestNote(
+  req: ContributionRequest,
+  privacy: AppState["privacy"]
+): string {
+  if (req.requestType !== "order_payment" || !req.orderSummary) {
+    return "One-time food budget support";
+  }
+  if (!privacy.parentAcknowledged) {
+    return "Order payment request · Details hidden per student privacy";
+  }
+  const parts: string[] = [];
+  if (privacy.shareRestaurantName && req.orderSummary.restaurantName) {
+    parts.push(req.orderSummary.restaurantName);
+  }
+  if (privacy.shareFoodItems && req.orderSummary.itemSummary) {
+    parts.push(req.orderSummary.itemSummary);
+  }
+  if (privacy.shareOrderTotal && req.orderSummary.orderTotal) {
+    parts.push(`Order total ${formatINR(req.orderSummary.orderTotal)}`);
+  }
+  return parts.length > 0
+    ? parts.join(" · ")
+    : "Order payment request · Details hidden per student privacy";
+}
+
 export function getParentVisibleDetail(
   tx: TransactionRecord,
   privacy: AppState["privacy"]
 ): string {
   if (tx.txType === "parent_contribution") return "Parent contribution";
   if (tx.txType === "request_approved") return "Approved top-up request";
+  if (tx.txType === "request_declined" || tx.status === "Declined") {
+    return "Contribution request declined (no money added)";
+  }
   if (tx.txType === "refund") return "Simulated refund credited";
 
+  // Both `food_order` and `parent_paid_order` strictly honor student privacy consent
   if (!privacy.parentAcknowledged) {
-    return "Optional food details hidden";
+    return tx.txType === "parent_paid_order"
+      ? "Parent-paid order · Optional details hidden"
+      : "Optional food details hidden";
   }
 
   const parts: string[] = [];
@@ -298,7 +345,9 @@ export function getParentVisibleDetail(
   }
 
   if (parts.length === 0) {
-    return "Optional food details hidden";
+    return tx.txType === "parent_paid_order"
+      ? "Parent-paid order · Optional details hidden"
+      : "Optional food details hidden";
   }
   return parts.join(" · ");
 }
@@ -306,12 +355,18 @@ export function getParentVisibleDetail(
 export function getStudentVisibleDetail(tx: TransactionRecord): string {
   if (tx.txType === "parent_contribution") return "Parent contribution";
   if (tx.txType === "request_approved") return "Approved top-up request";
+  if (tx.txType === "request_declined" || tx.status === "Declined") {
+    return "Contribution request declined";
+  }
   if (tx.txType === "refund") return "Simulated refund credited";
 
   const parts = [tx.restaurantName, tx.itemSummary, tx.foodCategory].filter(
     Boolean
   );
-  return parts.join(" · ") || "Food order";
+  return (
+    parts.join(" · ") ||
+    (tx.txType === "parent_paid_order" ? "Parent-paid order" : "Food order")
+  );
 }
 
 export function makeCode(prefix: string): string {

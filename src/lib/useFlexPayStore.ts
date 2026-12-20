@@ -345,33 +345,88 @@ export function useFlexPayStore() {
       amount: number,
       requestType: "top_up" | "order_payment" = "top_up",
       orderSummary?: ContributionRequest["orderSummary"]
-    ) => {
+    ): boolean => {
       const safeAmount = Math.round(amount);
       if (!Number.isFinite(safeAmount) || safeAmount < 10 || safeAmount > 10000) {
         pushToast("Enter a valid request amount between ₹10 and ₹10,000.", "error");
-        return;
+        return false;
       }
       if (state.familyLink.status !== "connected") {
-        pushToast("Family link is paused. Resume connection before requesting funds.", "error");
-        return;
+        pushToast(
+          "Family link is paused. Resume connection before requesting funds.",
+          "error"
+        );
+        return false;
       }
+      if (state.budget.allowancePaused) {
+        pushToast(
+          "Allowance is currently paused by your parent.",
+          "error"
+        );
+        return false;
+      }
+      // Block duplicate pending top-up requests
+      if (
+        requestType === "top_up" &&
+        state.pendingRequests.some(
+          (r) => r.status === "pending" && r.requestType === "top_up"
+        )
+      ) {
+        pushToast(
+          "You already have a pending top-up request awaiting parent review.",
+          "error"
+        );
+        return false;
+      }
+      // Block duplicate pending identical order-payment request
+      if (
+        requestType === "order_payment" &&
+        state.pendingRequests.some(
+          (r) =>
+            r.status === "pending" &&
+            r.requestType === "order_payment" &&
+            r.amount === safeAmount &&
+            r.orderSummary?.itemSummary === orderSummary?.itemSummary
+        )
+      ) {
+        pushToast(
+          "This order payment request is already pending parent approval.",
+          "error"
+        );
+        return false;
+      }
+      // Validate order payment requests against per-order limit
+      if (
+        requestType === "top_up" &&
+        safeAmount > state.budget.monthlyLimit
+      ) {
+        pushToast(
+          `Request cannot exceed the monthly family limit (${formatINR(state.budget.monthlyLimit)}).`,
+          "error"
+        );
+        return false;
+      }
+
       const refCode = makeCode("REQ");
+      // Store privacy-safe neutral note so restaurant/items never leak into Parent cards
+      const safeNote =
+        requestType === "order_payment"
+          ? "Order payment approval request"
+          : "One-time food budget support";
+
       const newReq: ContributionRequest = {
         id: `req-${Date.now()}`,
         refCode,
         requestType,
         amount: safeAmount,
-        note:
-          requestType === "order_payment" && orderSummary
-            ? `${orderSummary.restaurantName} · ${orderSummary.itemSummary}`
-            : "One-time food budget support",
+        note: safeNote,
         status: "pending",
         createdAt: new Date().toISOString(),
         orderSummary,
       };
 
       setState((prev) => {
-        // STRICTLY notify ONLY the Parent (never the Student who sent it!)
+        // STRICTLY notify ONLY the Parent, NEVER leaking private restaurant/item details!
         const notifPatch = appendNotification(prev.notifications, {
           category: "request",
           audience: "parent",
@@ -395,7 +450,7 @@ export function useFlexPayStore() {
         action: "request_funds",
         amount: safeAmount,
         requestType,
-        note: newReq.note,
+        note: safeNote,
         orderSummary,
       });
 
@@ -405,8 +460,17 @@ export function useFlexPayStore() {
           : `${formatINR(safeAmount)} contribution request sent to ${state.familyLink.parent.fullName.split(" ")[0]}.`,
         "success"
       );
+      return true;
     },
-    [pushToast, state.familyLink.parent.fullName, state.familyLink.status, syncMutation]
+    [
+      pushToast,
+      state.budget.allowancePaused,
+      state.budget.monthlyLimit,
+      state.familyLink.parent.fullName,
+      state.familyLink.status,
+      state.pendingRequests,
+      syncMutation,
+    ]
   );
 
   const resolveRequest = useCallback(
@@ -417,26 +481,48 @@ export function useFlexPayStore() {
         const remaining = prev.pendingRequests.filter((r) => r.id !== req.id);
         const isApproved = decision === "approved";
 
+        // Distinct txType & accurate sign/status for declined vs parent-paid vs approved top-up
+        const txType: TransactionRecord["txType"] = !isApproved
+          ? "request_declined"
+          : req.requestType === "order_payment"
+            ? "parent_paid_order"
+            : "request_approved";
+
+        const direction: TransactionRecord["direction"] = !isApproved
+          ? "neutral"
+          : req.requestType === "order_payment"
+            ? "debit"
+            : "credit";
+
+        const status: TransactionRecord["status"] = !isApproved
+          ? "Declined"
+          : req.requestType === "order_payment"
+            ? "Completed"
+            : "Added";
+
         const newTx: TransactionRecord = {
           id: `tx-${Date.now()}`,
           txCode: req.refCode,
-          txType: "request_approved",
+          txType,
           title: isApproved
             ? req.requestType === "order_payment"
-              ? "Parent paid order"
+              ? "Parent-paid order"
               : "Approved contribution"
             : "Request declined",
           restaurantName: req.orderSummary?.restaurantName ?? null,
           itemSummary:
-            req.orderSummary?.itemSummary ?? "One-time food budget support",
+            req.orderSummary?.itemSummary ??
+            (isApproved
+              ? "One-time food budget support"
+              : "Contribution request declined"),
           foodCategory: null,
           orderTotal: req.orderSummary?.orderTotal ?? null,
           familyAmount: req.amount,
           studentUpiAmount: 0,
           studentCashAmount: 0,
-          direction: req.requestType === "order_payment" ? "debit" : "credit",
-          status: isApproved ? "Added" : "Declined",
-          refundable: false,
+          direction,
+          status,
+          refundable: isApproved && req.requestType === "order_payment",
           displayDate,
           createdAt: new Date().toISOString(),
         };
@@ -449,8 +535,10 @@ export function useFlexPayStore() {
             ? `Request approved (${formatINR(req.amount)})`
             : `Request declined (${formatINR(req.amount)})`,
           message: isApproved
-            ? `${prev.familyLink.parent.fullName.split(" ")[0]} approved ${formatINR(req.amount)} for your food budget.`
-            : `${prev.familyLink.parent.fullName.split(" ")[0]} declined your ${formatINR(req.amount)} request.`,
+            ? req.requestType === "order_payment"
+              ? `${prev.familyLink.parent.fullName.split(" ")[0]} approved your ${formatINR(req.amount)} order payment.`
+              : `${prev.familyLink.parent.fullName.split(" ")[0]} approved ${formatINR(req.amount)} for your food budget.`
+            : `${prev.familyLink.parent.fullName.split(" ")[0]} declined your ${formatINR(req.amount)} request. No funds were added.`,
           targetScreen: "overview",
           targetRole: "student",
         });
@@ -465,7 +553,13 @@ export function useFlexPayStore() {
                   availableBalance: prev.budget.availableBalance + req.amount,
                   totalContributed: prev.budget.totalContributed + req.amount,
                 }
-              : prev.budget,
+              : isApproved && req.requestType === "order_payment"
+                ? {
+                    ...prev.budget,
+                    monthlySpent: prev.budget.monthlySpent + req.amount,
+                    weeklySpent: prev.budget.weeklySpent + req.amount,
+                  }
+                : prev.budget,
           transactions: [newTx, ...prev.transactions],
           lastApprovedBanner: isApproved
             ? {
@@ -489,12 +583,12 @@ export function useFlexPayStore() {
 
       pushToast(
         decision === "approved"
-          ? `Contribution approved. ${formatINR(req.amount)} ${
+          ? `Approved ${formatINR(req.amount)}. ${
               req.requestType === "order_payment"
-                ? "marked as parent-paid"
-                : "added to the demo balance"
+                ? "Recorded as Parent-paid order"
+                : "Added to the family balance"
             }.`
-          : `Request for ${formatINR(req.amount)} declined.`,
+          : `Request for ${formatINR(req.amount)} declined. No funds were added.`,
         decision === "approved" ? "success" : "info"
       );
     },
@@ -956,9 +1050,17 @@ export function useFlexPayStore() {
 
   const resetDemoData = useCallback(() => {
     window.localStorage.removeItem(STORAGE_KEY);
+    if (state.persistenceMode === "supabase") {
+      void loadRemoteState();
+      pushToast(
+        "Local view refreshed from shared Supabase database. Shared database records were not deleted.",
+        "info"
+      );
+      return;
+    }
     setState(normalizeState(INITIAL_APP_STATE, INITIAL_APP_STATE));
-    pushToast("Demo data reset to initial snapshot.", "info");
-  }, [pushToast]);
+    pushToast("Local demo data reset to the initial snapshot.", "info");
+  }, [loadRemoteState, pushToast, state.persistenceMode]);
 
   return {
     state,

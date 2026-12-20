@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Download, RotateCcw, Search, X } from "lucide-react";
 import {
   formatINR,
+  formatSignedINR,
   getParentVisibleDetail,
   getStudentVisibleDetail,
 } from "@/lib/demo-data";
@@ -23,7 +24,13 @@ const STATUS_STYLES: Record<TransactionRecord["status"], string> = {
   Declined: "bg-red-50 text-red-700 ring-red-200",
 };
 
-type FilterTab = "all" | "orders" | "contributions" | "refunded";
+type FilterTab =
+  | "all"
+  | "orders"
+  | "parent_paid"
+  | "contributions"
+  | "declined"
+  | "refunded";
 
 export function TransactionsView({
   role,
@@ -39,10 +46,18 @@ export function TransactionsView({
     const q = search.trim().toLowerCase();
     return transactions.filter((tx) => {
       if (filter === "orders" && tx.txType !== "food_order") return false;
+      if (filter === "parent_paid" && tx.txType !== "parent_paid_order")
+        return false;
       if (
         filter === "contributions" &&
         tx.txType !== "parent_contribution" &&
         tx.txType !== "request_approved"
+      )
+        return false;
+      if (
+        filter === "declined" &&
+        tx.txType !== "request_declined" &&
+        tx.status !== "Declined"
       )
         return false;
       if (filter === "refunded" && tx.status !== "Refunded") return false;
@@ -132,7 +147,9 @@ export function TransactionsView({
             [
               ["all", "All"],
               ["orders", "Orders"],
+              ["parent_paid", "Parent-paid"],
               ["contributions", "Contributions"],
+              ["declined", "Declined"],
               ["refunded", "Refunded"],
             ] as const
           ).map(([key, label]) => (
@@ -238,8 +255,20 @@ export function TransactionsView({
                             </div>
                           )}
                       </td>
-                      <td className="px-4 py-4 text-right font-bold text-slate-900">
-                        {formatINR(tx.familyAmount)}
+                      <td
+                        className={`px-4 py-4 text-right font-bold ${
+                          tx.status === "Declined" || tx.direction === "neutral"
+                            ? "text-slate-400"
+                            : tx.direction === "credit"
+                              ? "text-emerald-700"
+                              : "text-slate-900"
+                        }`}
+                      >
+                        {formatSignedINR(
+                          tx.familyAmount,
+                          tx.direction,
+                          tx.status
+                        )}
                       </td>
                       <td className="px-4 py-4">
                         <span
@@ -315,8 +344,20 @@ export function TransactionsView({
                     <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                       Family amount
                     </div>
-                    <div className="text-base font-extrabold text-slate-900">
-                      {formatINR(tx.familyAmount)}
+                    <div
+                      className={`text-base font-extrabold ${
+                        tx.status === "Declined" || tx.direction === "neutral"
+                          ? "text-slate-400"
+                          : tx.direction === "credit"
+                            ? "text-emerald-700"
+                            : "text-slate-900"
+                      }`}
+                    >
+                      {formatSignedINR(
+                        tx.familyAmount,
+                        tx.direction,
+                        tx.status
+                      )}
                     </div>
                   </div>
                   {tx.refundable && tx.status === "Completed" && (
@@ -380,11 +421,36 @@ export function TransactionsView({
               </div>
               <div className="mt-3 space-y-2 border-t border-[#F2D8C9] pt-3">
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Family contribution</span>
-                  <span className="font-bold text-slate-900">
-                    {formatINR(selectedTx.familyAmount)}
+                  <span className="text-slate-500">Family amount</span>
+                  <span
+                    className={`font-bold ${
+                      selectedTx.status === "Declined" ||
+                      selectedTx.direction === "neutral"
+                        ? "text-slate-400"
+                        : selectedTx.direction === "credit"
+                          ? "text-emerald-700"
+                          : "text-slate-900"
+                    }`}
+                  >
+                    {formatSignedINR(
+                      selectedTx.familyAmount,
+                      selectedTx.direction,
+                      selectedTx.status
+                    )}
+                    {selectedTx.status === "Declined" && " (no funds added)"}
                   </span>
                 </div>
+                {role === "parent" &&
+                  selectedTx.orderTotal !== null &&
+                  privacy.parentAcknowledged &&
+                  privacy.shareOrderTotal && (
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">Total order value</span>
+                      <span className="font-bold text-slate-900">
+                        {formatINR(selectedTx.orderTotal)}
+                      </span>
+                    </div>
+                  )}
                 {role === "student" && selectedTx.studentUpiAmount > 0 && (
                   <div className="flex justify-between">
                     <span className="text-slate-500">Student UPI</span>

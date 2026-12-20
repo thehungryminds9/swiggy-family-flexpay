@@ -69,7 +69,13 @@ export interface ContributionRequest {
 export interface TransactionRecord {
   id: string;
   txCode: string;
-  txType: "food_order" | "parent_contribution" | "request_approved" | "refund";
+  txType:
+    | "food_order"
+    | "parent_contribution"
+    | "request_approved"
+    | "request_declined"
+    | "parent_paid_order"
+    | "refund";
   title: string;
   restaurantName: string | null;
   itemSummary: string | null;
@@ -78,7 +84,7 @@ export interface TransactionRecord {
   familyAmount: number;
   studentUpiAmount: number;
   studentCashAmount: number;
-  direction: "debit" | "credit";
+  direction: "debit" | "credit" | "neutral";
   status: "Completed" | "Added" | "Pending" | "Refunded" | "Declined";
   refundable: boolean;
   displayDate: string;
