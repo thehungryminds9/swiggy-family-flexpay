@@ -193,7 +193,12 @@ a {
   .flexpay-progress,
   .winter-cloud,
   .winter-snowflake,
-  .winter-splash-flake {
+  .winter-crystal,
+  .winter-splash-flake,
+  .penguin-waddle,
+  .penguin-wave,
+  .penguin-blink,
+  .penguin-scarf-sway {
     animation: none;
   }
 }
@@ -338,6 +343,82 @@ a {
   100% {
     transform: translateY(110vh) translateX(-10px);
   }
+}
+
+/* Cute winter penguin mascot & crystal snowflakes */
+.winter-crystal {
+  position: absolute;
+  top: -20px;
+  color: #7dd3fc;
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.95), 0 0 12px rgba(56, 189, 248, 0.45);
+  animation-name: winterSnowFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  user-select: none;
+}
+
+@keyframes penguinWaddle {
+  0%,
+  100% {
+    transform: rotate(-2deg) translateY(0px);
+  }
+  50% {
+    transform: rotate(2deg) translateY(-4px);
+  }
+}
+
+@keyframes penguinWave {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(15deg);
+  }
+}
+
+@keyframes penguinBlink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes penguinScarfSway {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+.penguin-waddle {
+  transform-origin: center bottom;
+  animation: penguinWaddle 2.8s ease-in-out infinite;
+}
+
+.penguin-wave {
+  transform-box: fill-box;
+  transform-origin: left bottom;
+  animation: penguinWave 1.4s ease-in-out infinite;
+}
+
+.penguin-blink {
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: penguinBlink 4.2s ease-in-out infinite;
+}
+
+.penguin-scarf-sway {
+  transform-box: fill-box;
+  transform-origin: left top;
+  animation: penguinScarfSway 2.1s ease-in-out infinite;
 }
 
 .winter-snowflake {

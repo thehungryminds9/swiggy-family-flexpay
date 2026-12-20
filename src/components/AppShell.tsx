@@ -20,6 +20,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import { CutePenguin } from "@/components/CutePenguin";
 import type { AuthSession, ScreenId, UserRole } from "@/types/flexpay";
 
 interface NavItem {
@@ -235,14 +236,18 @@ export function AppShell({
       {/* Bottom Pilot Preview Card */}
       <div className="mt-6 space-y-3">
         <div className="rounded-2xl border border-[#F2D8C9] bg-[#FFF7F2] p-3.5">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#D94700]">
-            <Sparkles className="h-3.5 w-3.5" />
-            Pilot preview
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#D94700]">
+                <Sparkles className="h-3.5 w-3.5" />
+                Pilot preview
+              </div>
+              <p className="mt-1 text-[11px] leading-snug text-slate-600">
+                Winter edition · Swiggy student concept.
+              </p>
+            </div>
+            <CutePenguin size={44} className="shrink-0" />
           </div>
-          <p className="mt-1.5 text-[12px] leading-relaxed text-slate-600">
-            A proposed family payment experience within Swiggy&apos;s food
-            ecosystem.
-          </p>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-600 shadow-xs ring-1 ring-[#F2E6E0]">
               <span

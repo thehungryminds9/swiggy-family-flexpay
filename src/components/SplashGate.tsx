@@ -11,6 +11,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
+import { CutePenguin } from "@/components/CutePenguin";
 import type { UserRole } from "@/types/flexpay";
 
 const SPLASH_KEY = "flexpay_splash_seen_v1";
@@ -66,18 +67,36 @@ export function SplashOverlay({ onDone }: SplashOverlayProps) {
         exiting ? "pointer-events-none scale-[1.02] opacity-0" : "opacity-100"
       }`}
     >
-      {/* Animated drifting winter clouds */}
+      {/* Animated drifting winter clouds + rolling snow hills */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <div className="winter-cloud winter-cloud-a left-[-14%] top-[8%] h-24 w-64 sm:h-28 sm:w-80" />
-        <div className="winter-cloud winter-cloud-b right-[-12%] top-[16%] h-20 w-56 sm:h-24 sm:w-72" />
-        <div className="winter-cloud winter-cloud-c left-[10%] bottom-[12%] h-24 w-72 sm:h-32 sm:w-96" />
-        <div className="winter-cloud winter-cloud-d right-[4%] bottom-[6%] h-20 w-60 sm:h-28 sm:w-80" />
+        <div className="winter-cloud winter-cloud-a left-[-14%] top-[6%] h-24 w-64 sm:h-28 sm:w-80" />
+        <div className="winter-cloud winter-cloud-b right-[-12%] top-[14%] h-20 w-56 sm:h-24 sm:w-72" />
+        <div className="winter-cloud winter-cloud-c left-[8%] top-[58%] h-20 w-60 opacity-60 sm:h-24 sm:w-72" />
+        <div className="winter-cloud winter-cloud-d right-[6%] top-[62%] h-20 w-56 opacity-60 sm:h-24 sm:w-64" />
 
-        {/* Soft center frost glow */}
-        <div className="absolute left-1/2 top-1/2 h-[380px] w-[380px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-200/30 blur-3xl" />
+        {/* Soft center frost aura */}
+        <div className="absolute left-1/2 top-[44%] h-[400px] w-[400px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-200/35 blur-3xl" />
+
+        {/* Gentle snowy horizon hills along bottom */}
+        <svg
+          viewBox="0 0 1440 200"
+          preserveAspectRatio="none"
+          className="absolute inset-x-0 bottom-0 h-28 w-full sm:h-36"
+        >
+          <path
+            d="M0,120 C260,60 520,170 820,110 C1100,55 1280,130 1440,95 L1440,200 L0,200 Z"
+            fill="#DCEEFF"
+            opacity="0.72"
+          />
+          <path
+            d="M0,150 C340,95 620,185 960,135 C1200,100 1340,145 1440,130 L1440,200 L0,200 Z"
+            fill="#FFFFFF"
+            opacity="0.92"
+          />
+        </svg>
 
         {/* Splash snowfall */}
         {[
@@ -104,28 +123,28 @@ export function SplashOverlay({ onDone }: SplashOverlayProps) {
         ))}
       </div>
 
-      {/* Pulsing frosty rings behind the clean logo mark */}
-      <div className="relative z-10 flex items-center justify-center">
-        <span className="flexpay-ring absolute h-24 w-24 rounded-[1.85rem] border-2 border-sky-300/60 sm:h-28 sm:w-28" />
-        <span className="flexpay-ring-delayed absolute h-24 w-24 rounded-[1.85rem] border-2 border-[#FF5200]/25 sm:h-28 sm:w-28" />
-
-        {/* Clean Brand Logo Mark (no corner AI/sparkles badge) */}
-        <div className="flexpay-logo-pop relative flex h-24 w-24 items-center justify-center rounded-[1.85rem] bg-[#FF5200] text-white shadow-xl shadow-sky-900/15 ring-4 ring-white/90 sm:h-28 sm:w-28">
-          <Wallet className="h-12 w-12 sm:h-14 sm:w-14" strokeWidth={2.1} />
+      {/* Cute Animated Winter Penguin Mascot */}
+      <div className="flexpay-logo-pop relative z-10 flex items-center justify-center">
+        <span className="flexpay-ring absolute h-28 w-28 rounded-full border-2 border-sky-300/60 sm:h-36 sm:w-36" />
+        <span className="flexpay-ring-delayed absolute h-28 w-28 rounded-full border-2 border-[#FF5200]/25 sm:h-36 sm:w-36" />
+        <div className="relative drop-shadow-[0_14px_24px_rgba(3,105,161,0.18)]">
+          <CutePenguin size={124} animate />
         </div>
       </div>
 
       {/* thehungryminds Brand Wordmark + Title + Tagline */}
-      <div className="flexpay-fade-up relative z-10 mt-7 text-center">
-        <div className="text-lg font-extrabold tracking-tight sm:text-xl">
-          <span className="text-slate-900">the</span>
-          <span className="text-[#FF5200]">hungry</span>
-          <span className="text-slate-900">minds</span>
+      <div className="flexpay-fade-up relative z-10 mt-3 text-center">
+        <div className="inline-flex items-center gap-2 rounded-full border border-sky-200/80 bg-white/85 px-4 py-1 text-base font-extrabold tracking-tight shadow-xs backdrop-blur-sm sm:text-lg">
+          <span>
+            <span className="text-slate-900">the</span>
+            <span className="text-[#FF5200]">hungry</span>
+            <span className="text-slate-900">minds</span>
+          </span>
         </div>
-        <h1 className="mt-1.5 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
+        <h1 className="mt-2.5 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
           Family FlexPay
         </h1>
-        <p className="flexpay-fade-up-delayed mx-auto mt-2.5 max-w-sm text-sm font-medium leading-relaxed text-slate-600 sm:max-w-md sm:text-base">
+        <p className="flexpay-fade-up-delayed mx-auto mt-2 max-w-sm text-sm font-medium leading-relaxed text-slate-600 sm:max-w-md sm:text-base">
           Split smarter. Eat together. Zero awkward asks.
         </p>
       </div>
@@ -274,9 +293,12 @@ export function WelcomeGate({ onQuickDemo }: WelcomeGateProps) {
             </div>
           </div>
 
-          {/* Right Auth Action Card */}
-          <div className="lg:col-span-5">
-            <div className="flexpay-card p-5 sm:p-8">
+          {/* Right Auth Action Card with cute peeking penguin */}
+          <div className="relative pt-10 lg:col-span-5 lg:pt-0">
+            <div className="pointer-events-none absolute -top-2 right-5 z-10 lg:-top-14 lg:right-6">
+              <CutePenguin size={76} animate />
+            </div>
+            <div className="flexpay-card relative p-5 sm:p-8">
               <div className="mb-5 flex items-center gap-3 sm:mb-6">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FF5200] text-white shadow-md shadow-[#FF5200]/25 sm:h-12 sm:w-12">
                   <Lock className="h-5 w-5" />
