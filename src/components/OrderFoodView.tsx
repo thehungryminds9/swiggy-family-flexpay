@@ -136,6 +136,32 @@ const PHASE_BADGE_STYLE: Record<PhaseTag, string> = {
   Standard: "bg-slate-100 text-slate-600 ring-slate-200",
 };
 
+const PAYMENT_GROUPS = [
+  {
+    id: "split",
+    title: "Split payment",
+    subtitle: "Mix Family + UPI / Cash",
+    badge: "Popular",
+    modes: ["flexpay_upi", "flexpay_cod", "flexpay_upi_cash"] as PaymentMode[],
+  },
+  {
+    id: "parent",
+    title: "Ask parent",
+    subtitle: "Send approval request",
+    badge: "Request",
+    modes: ["parent_pay_order"] as PaymentMode[],
+  },
+  {
+    id: "single",
+    title: "Single method",
+    subtitle: "Balance, UPI, or Cash",
+    badge: "Simple",
+    modes: ["flexpay_full", "personal_upi", "cod"] as PaymentMode[],
+  },
+] as const;
+
+type PaymentGroupId = (typeof PAYMENT_GROUPS)[number]["id"];
+
 export function OrderFoodView({
   state,
   mcpStatus,
@@ -162,7 +188,8 @@ export function OrderFoodView({
     { ...DEMO_MENU_ITEMS[0], quantity: 1 },
   ]);
 
-  const [paymentMode, setPaymentMode] = useState<PaymentMode>("flexpay_upi");
+  const [paymentGroup, setPaymentGroup] = useState<PaymentGroupId>("split");
+  const [paymentMode, setPaymentMode] = useState<PaymentMode>("flexpay_upi_cash");
   const [familyContrib, setFamilyContrib] = useState(150);
   const [studentUpiShare, setStudentUpiShare] = useState(100);
   const [requestTopUpAmount, setRequestTopUpAmount] = useState(150);
@@ -416,9 +443,19 @@ export function OrderFoodView({
   ) => {
     setCompletedTx(null);
     setFailureBanner(false);
+    setPaymentGroup("split");
     setPaymentMode(mode);
     setFamilyContrib(Math.min(desiredParent, maxAllowedFamily));
     setStudentUpiShare(desiredUpi);
+  };
+
+  const selectPaymentGroup = (groupId: PaymentGroupId) => {
+    setPaymentGroup(groupId);
+    setFailureBanner(false);
+    const group = PAYMENT_GROUPS.find((g) => g.id === groupId);
+    if (group && !group.modes.includes(paymentMode)) {
+      setPaymentMode(group.modes[0]);
+    }
   };
 
   const primaryRestaurant = cart[0]?.restaurantName ?? "Campus Bowl Co.";
@@ -917,7 +954,10 @@ export function OrderFoodView({
             {/* Delivery Fee & Universal Order Streak Reward */}
             <div className="space-y-3 rounded-2xl border border-[#F2E6E0] bg-[#FFFDFC] p-4 text-xs">
               <div className="flex justify-between text-slate-600">
-                <span>Item subtotal ({totalItems} items)</span>
+                <span>
+                  Item subtotal ({totalItems}{" "}
+                  {totalItems === 1 ? "item" : "items"})
+                </span>
                 <span className="font-bold text-slate-900">
                   {formatINR(orderTotal)}
                 </span>
@@ -1126,36 +1166,68 @@ export function OrderFoodView({
                 </div>
               </div>
 
-              {/* Live Auto-Advancing Real-Time Timeline */}
-              <div className="mt-6 grid grid-cols-4 gap-2 rounded-2xl border border-emerald-200 bg-white p-4 text-center text-xs">
-                {[
-                  { id: 1, label: "Placed" },
-                  { id: 2, label: "Preparing" },
-                  { id: 3, label: "On the way" },
-                  { id: 4, label: "Delivered" },
-                ].map((s) => {
-                  const active = trackingStep >= s.id;
-                  return (
-                    <div key={s.id} className="flex flex-col items-center gap-1.5">
-                      <span
-                        className={`flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold transition-all ${
-                          active
-                            ? "bg-emerald-600 text-white ring-4 ring-emerald-100"
-                            : "bg-slate-100 text-slate-400"
-                        }`}
+              {/* Clean Live ETA Header + Progress Bar */}
+              <div className="mt-5 rounded-2xl border border-emerald-200 bg-white p-4">
+                <div className="mb-3 flex items-center justify-between text-xs">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-emerald-700">
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+                    {trackingStep >= 4
+                      ? "Delivered!"
+                      : trackingStep === 3
+                        ? "Rider is on the way"
+                        : trackingStep === 2
+                          ? "Restaurant is preparing your order"
+                          : "Order confirmed"}
+                  </span>
+                  <span className="font-semibold text-slate-500">
+                    {trackingStep >= 4
+                      ? "Completed"
+                      : trackingStep === 3
+                        ? "ETA ~6 mins"
+                        : trackingStep === 2
+                          ? "ETA ~16 mins"
+                          : "ETA ~24 mins"}
+                  </span>
+                </div>
+                <div className="mb-3 h-2 w-full overflow-hidden rounded-full bg-emerald-100">
+                  <div
+                    className="h-full rounded-full bg-emerald-600 transition-all duration-700"
+                    style={{ width: `${Math.min(100, trackingStep * 25)}%` }}
+                  />
+                </div>
+                <div className="grid grid-cols-4 gap-2 text-center text-xs">
+                  {[
+                    { id: 1, label: "Placed" },
+                    { id: 2, label: "Preparing" },
+                    { id: 3, label: "On the way" },
+                    { id: 4, label: "Delivered" },
+                  ].map((s) => {
+                    const active = trackingStep >= s.id;
+                    return (
+                      <div
+                        key={s.id}
+                        className="flex flex-col items-center gap-1.5"
                       >
-                        {active ? <Check className="h-3.5 w-3.5" /> : s.id}
-                      </span>
-                      <span
-                        className={`font-semibold ${
-                          active ? "text-emerald-900" : "text-slate-400"
-                        }`}
-                      >
-                        {s.label}
-                      </span>
-                    </div>
-                  );
-                })}
+                        <span
+                          className={`flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold transition-all ${
+                            active
+                              ? "bg-emerald-600 text-white ring-4 ring-emerald-100"
+                              : "bg-slate-100 text-slate-400"
+                          }`}
+                        >
+                          {active ? <Check className="h-3.5 w-3.5" /> : s.id}
+                        </span>
+                        <span
+                          className={`font-semibold ${
+                            active ? "text-emerald-900" : "text-slate-400"
+                          }`}
+                        >
+                          {s.label}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Confirmed Payment Split Receipt */}
@@ -1232,90 +1304,151 @@ export function OrderFoodView({
                 </button>
               </div>
 
-              {/* Quick Split Presets */}
-              <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-[#F2D8C9] bg-[#FFF7F2] p-3">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#D94700]">
-                  Quick splits:
-                </span>
-                <button
-                  type="button"
-                  onClick={() => applyPreset("flexpay_upi_cash", 150, 100)}
-                  className="rounded-full border border-[#F2D8C9] bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-800 hover:border-[#FF5200] hover:text-[#FF5200]"
-                >
-                  3-way: Parent ₹150 + UPI ₹100 + Cash ₹100
-                </button>
-                <button
-                  type="button"
-                  onClick={() => applyPreset("flexpay_upi", 200)}
-                  className="rounded-full border border-[#F2D8C9] bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-800 hover:border-[#FF5200] hover:text-[#FF5200]"
-                >
-                  Parent ₹200 + UPI
-                </button>
-                <button
-                  type="button"
-                  onClick={() => applyPreset("flexpay_cod", 200)}
-                  className="rounded-full border border-[#F2D8C9] bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-800 hover:border-[#FF5200] hover:text-[#FF5200]"
-                >
-                  Parent ₹200 + Cash
-                </button>
+              {/* Step 3a: Clean 3-Category Payment Selector (Zero Clutter!) */}
+              <div className="mt-5 grid gap-2.5 sm:grid-cols-3">
+                {PAYMENT_GROUPS.map((g) => {
+                  const active = paymentGroup === g.id;
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => selectPaymentGroup(g.id)}
+                      className={`rounded-2xl border p-4 text-left transition ${
+                        active
+                          ? "border-[#FF5200] bg-[#FFF2EA] shadow-sm ring-1 ring-[#FF5200]/25"
+                          : "border-[#F2E6E0] bg-white hover:border-[#F2D8C9]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`text-sm font-extrabold ${
+                            active ? "text-[#D94700]" : "text-slate-900"
+                          }`}
+                        >
+                          {g.title}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            active
+                              ? "bg-[#FF5200] text-white"
+                              : "bg-slate-100 text-slate-500"
+                          }`}
+                        >
+                          {g.badge}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-slate-500">{g.subtitle}</p>
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="mt-6 grid gap-6 lg:grid-cols-12">
-                {/* Payment Methods List */}
-                <div className="space-y-2.5 lg:col-span-7">
-                  {PAYMENT_OPTIONS.map((opt) => {
-                    const Icon = opt.icon;
-                    const active = paymentMode === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => {
-                          setPaymentMode(opt.id);
-                          setFailureBanner(false);
-                        }}
-                        className={`flex w-full items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition ${
-                          active
-                            ? "border-[#FF5200] bg-[#FFF7F2] ring-1 ring-[#FF5200]/25"
-                            : "border-[#F2E6E0] bg-white hover:border-[#F2D8C9]"
-                        }`}
-                      >
-                        <div className="flex items-start gap-3">
-                          <span
-                            className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                              active ? "border-[#FF5200]" : "border-slate-300"
-                            }`}
-                          >
-                            {active && (
-                              <span className="h-2 w-2 rounded-full bg-[#FF5200]" />
-                            )}
-                          </span>
-                          <div>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-sm font-bold text-slate-900">
-                                {opt.label}
-                              </span>
-                              {opt.phase && (
-                                <span
-                                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ${PHASE_BADGE_STYLE[opt.phase]}`}
-                                >
-                                  {opt.phase}
-                                </span>
-                              )}
-                            </div>
-                            <p className="mt-0.5 text-[11px] text-slate-500">
-                              {opt.desc}
-                            </p>
-                          </div>
-                        </div>
-                        <Icon
-                          className={`h-4 w-4 shrink-0 ${
-                            active ? "text-[#FF5200]" : "text-slate-400"
+                {/* Step 3b: Show ONLY options for the selected payment group */}
+                <div className="space-y-4 lg:col-span-7">
+                  <div className="space-y-2.5">
+                    {PAYMENT_OPTIONS.filter((opt) => {
+                      const activeGroup = PAYMENT_GROUPS.find(
+                        (g) => g.id === paymentGroup
+                      );
+                      return activeGroup
+                        ? activeGroup.modes.includes(opt.id)
+                        : true;
+                    }).map((opt) => {
+                      const Icon = opt.icon;
+                      const active = paymentMode === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setPaymentMode(opt.id);
+                            setFailureBanner(false);
+                          }}
+                          className={`flex w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left transition ${
+                            active
+                              ? "border-[#FF5200] bg-[#FFF7F2] ring-1 ring-[#FF5200]/25"
+                              : "border-[#F2E6E0] bg-white hover:border-[#F2D8C9]"
                           }`}
-                        />
+                        >
+                          <div className="flex items-start gap-3">
+                            <span
+                              className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                                active ? "border-[#FF5200]" : "border-slate-300"
+                              }`}
+                            >
+                              {active && (
+                                <span className="h-2 w-2 rounded-full bg-[#FF5200]" />
+                              )}
+                            </span>
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-sm font-bold text-slate-900">
+                                  {opt.label}
+                                </span>
+                                {opt.phase && (
+                                  <span
+                                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ${PHASE_BADGE_STYLE[opt.phase]}`}
+                                  >
+                                    {opt.phase}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-0.5 text-xs text-slate-500">
+                                {opt.desc}
+                              </p>
+                            </div>
+                          </div>
+                          <Icon
+                            className={`h-5 w-5 shrink-0 ${
+                              active ? "text-[#FF5200]" : "text-slate-400"
+                            }`}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Quick Split Presets shown ONLY inside Split Payment group */}
+                  {paymentGroup === "split" && (
+                    <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#F2D8C9] bg-[#FFF7F2] p-3">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#D94700]">
+                        Quick splits:
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => applyPreset("flexpay_upi_cash", 150, 100)}
+                        className="rounded-full border border-[#F2D8C9] bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-800 hover:border-[#FF5200] hover:text-[#FF5200]"
+                      >
+                        3-way: ₹150 + ₹100 + ₹100
                       </button>
-                    );
-                  })}
+                      <button
+                        type="button"
+                        onClick={() => applyPreset("flexpay_upi", 200)}
+                        className="rounded-full border border-[#F2D8C9] bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-800 hover:border-[#FF5200] hover:text-[#FF5200]"
+                      >
+                        Parent ₹200 + UPI
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => applyPreset("flexpay_cod", 200)}
+                        className="rounded-full border border-[#F2D8C9] bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-800 hover:border-[#FF5200] hover:text-[#FF5200]"
+                      >
+                        Parent ₹200 + Cash
+                      </button>
+                    </div>
+                  )}
+
+                  {paymentGroup === "parent" && (
+                    <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs text-emerald-900">
+                      <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                      <span>
+                        Your privacy settings are enforced: restaurant and item
+                        details remain hidden from the Parent approval card
+                        unless you choose to share them.
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Live Split Sliders, Breakdown & Confirm CTA */}
