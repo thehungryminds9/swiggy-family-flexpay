@@ -13,6 +13,7 @@ const ActionSchema = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.literal("request_funds"),
+    refCode: z.string().min(3).max(40).optional(),
     amount: z.number().int().min(10).max(10000),
     requestType: z.enum(["top_up", "order_payment"]).default("top_up"),
     note: z.string().max(240).optional(),
@@ -184,10 +185,12 @@ export async function POST(req: NextRequest) {
             );
           }
         }
+        // Store exact client refCode so immediate Approve/Decline resolves the same DB row (prevents 409!)
         // Store neutral note so restaurant/item details never leak in Parent approval cards
+        const finalRefCode = data.refCode ?? makeCode("REQ");
         await supabase.from("contribution_requests").insert({
           family_link_id: familyLinkId,
-          ref_code: makeCode("REQ"),
+          ref_code: finalRefCode,
           request_type: data.requestType,
           amount: data.amount,
           note:

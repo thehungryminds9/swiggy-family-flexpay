@@ -102,8 +102,8 @@ const PAYMENT_OPTIONS: {
   },
   {
     id: "upi_cash",
-    label: "Personal UPI + cash at delivery",
-    desc: "Split between your own UPI and cash — no parent money or approval needed.",
+    label: "Personal UPI + Cash (no parent needed)",
+    desc: "Default student split: combine your own UPI and cash — family support stays optional.",
     phase: "Phase 2",
     icon: Smartphone,
   },
@@ -196,9 +196,9 @@ export function OrderFoodView({
   ]);
 
   const [paymentGroup, setPaymentGroup] = useState<PaymentGroupId>("split");
-  const [paymentMode, setPaymentMode] = useState<PaymentMode>("flexpay_upi_cash");
+  const [paymentMode, setPaymentMode] = useState<PaymentMode>("upi_cash");
   const [familyContrib, setFamilyContrib] = useState(150);
-  const [studentUpiShare, setStudentUpiShare] = useState(100);
+  const [studentUpiShare, setStudentUpiShare] = useState(180);
   const [requestTopUpAmount, setRequestTopUpAmount] = useState(150);
 
   const [failureBanner, setFailureBanner] = useState(false);
@@ -1850,6 +1850,11 @@ export function OrderFoodView({
                   >
                     Test payment-failure state
                   </button>
+                  <p className="text-center text-[10px] leading-relaxed text-slate-400">
+                    Demo simulation only: UPI payments, refunds, and cash/COD
+                    settlement are not connected to a live payment gateway or
+                    partner.
+                  </p>
                 </div>
               </div>
             </div>

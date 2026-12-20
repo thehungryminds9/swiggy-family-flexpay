@@ -271,7 +271,7 @@ export function useFlexPayStore() {
   }, [state, hydrated]);
 
   const syncMutation = useCallback(
-    async (payload: Record<string, unknown>) => {
+    async (payload: Record<string, unknown>): Promise<boolean> => {
       try {
         const res = await fetch("/api/flexpay", {
           method: "POST",
@@ -286,9 +286,12 @@ export function useFlexPayStore() {
             pushToast(errJson.error, "error");
           }
           void loadRemoteState();
+          return false;
         }
+        return true;
       } catch {
         // optimistic UI already applied locally
+        return false;
       }
     },
     [loadRemoteState, pushToast]
@@ -460,10 +463,13 @@ export function useFlexPayStore() {
 
       void syncMutation({
         action: "request_funds",
+        refCode,
         amount: safeAmount,
         requestType,
         note: safeNote,
         orderSummary,
+      }).then((ok) => {
+        if (ok) void loadRemoteState();
       });
 
       pushToast(
@@ -475,6 +481,7 @@ export function useFlexPayStore() {
       return true;
     },
     [
+      loadRemoteState,
       pushToast,
       state.budget.allowancePaused,
       state.budget.monthlyLimit,
@@ -591,6 +598,8 @@ export function useFlexPayStore() {
         decision,
         amount: req.amount,
         requestType: req.requestType,
+      }).then((ok) => {
+        if (ok) void loadRemoteState();
       });
 
       pushToast(
@@ -604,7 +613,7 @@ export function useFlexPayStore() {
         decision === "approved" ? "success" : "info"
       );
     },
-    [pushToast, syncMutation]
+    [loadRemoteState, pushToast, syncMutation]
   );
 
   const addFunds = useCallback(
@@ -658,7 +667,7 @@ export function useFlexPayStore() {
       void syncMutation({ action: "add_funds", amount: safeAmount });
       pushToast(`Added ${formatINR(safeAmount)} to the family demo balance.`);
     },
-    [pushToast, syncMutation]
+    [loadRemoteState, pushToast, syncMutation]
   );
 
   const updateLimits = useCallback(
@@ -704,7 +713,7 @@ export function useFlexPayStore() {
         return { ...prev, budget: nextBudget, ...notifPatch };
       });
     },
-    [pushToast, syncMutation]
+    [loadRemoteState, pushToast, syncMutation]
   );
 
   const updatePrivacy = useCallback(
@@ -740,7 +749,7 @@ export function useFlexPayStore() {
         "info"
       );
     },
-    [pushToast, syncMutation]
+    [loadRemoteState, pushToast, syncMutation]
   );
 
   const acknowledgePrivacy = useCallback(() => {
@@ -1047,7 +1056,7 @@ export function useFlexPayStore() {
         `Simulated refund: ${formatINR(tx.familyAmount)} returned to family balance.`
       );
     },
-    [pushToast, syncMutation]
+    [loadRemoteState, pushToast, syncMutation]
   );
 
   const disconnectSwiggyMcp = useCallback(async () => {

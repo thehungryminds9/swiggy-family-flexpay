@@ -177,7 +177,7 @@ export const PILOT_STAGES = [
   },
   {
     num: "02",
-    title: "MVP build",
+    title: "Integration & Hardening",
     duration: "2–3 weeks",
     items: [
       "Approved payment routes only",
