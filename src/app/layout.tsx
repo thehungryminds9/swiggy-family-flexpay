@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { WinterSnowOverlay } from "@/components/WinterSnowOverlay";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -28,7 +29,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   viewportFit: "cover",
-  themeColor: "#FF5200",
+  themeColor: "#E8F2FC",
 };
 
 export default function RootLayout({
@@ -50,7 +51,8 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="antialiased selection:bg-[#FFEDE3] selection:text-[#D94700]">
+      <body className="antialiased selection:bg-[#DBEAFE] selection:text-[#0C4A6E]">
+        <WinterSnowOverlay />
         {children}
       </body>
     </html>

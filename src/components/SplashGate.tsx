@@ -62,26 +62,61 @@ export function SplashOverlay({ onDone }: SplashOverlayProps) {
       role="status"
       aria-label="Loading Swiggy Family FlexPay by thehungryminds"
       onClick={handleSkip}
-      className={`fixed inset-0 z-[100] flex cursor-pointer flex-col items-center justify-center overflow-hidden bg-white px-6 text-slate-900 transition-all duration-500 ${
+      className={`fixed inset-0 z-[100] flex cursor-pointer flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#F4F9FF] via-white to-[#EAF4FC] px-6 text-slate-900 transition-all duration-500 ${
         exiting ? "pointer-events-none scale-[1.02] opacity-0" : "opacity-100"
       }`}
     >
-      {/* Subtle soft peach ambient halo */}
-      <div className="pointer-events-none absolute h-[420px] w-[420px] rounded-full bg-[#FF5200]/[0.06] blur-3xl" />
+      {/* Animated drifting winter clouds */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <div className="winter-cloud winter-cloud-a left-[-14%] top-[8%] h-24 w-64 sm:h-28 sm:w-80" />
+        <div className="winter-cloud winter-cloud-b right-[-12%] top-[16%] h-20 w-56 sm:h-24 sm:w-72" />
+        <div className="winter-cloud winter-cloud-c left-[10%] bottom-[12%] h-24 w-72 sm:h-32 sm:w-96" />
+        <div className="winter-cloud winter-cloud-d right-[4%] bottom-[6%] h-20 w-60 sm:h-28 sm:w-80" />
 
-      {/* Pulsing rings behind the clean logo mark */}
-      <div className="relative flex items-center justify-center">
-        <span className="flexpay-ring absolute h-24 w-24 rounded-[1.85rem] border-2 border-[#FF5200]/25 sm:h-28 sm:w-28" />
-        <span className="flexpay-ring-delayed absolute h-24 w-24 rounded-[1.85rem] border-2 border-[#FF5200]/15 sm:h-28 sm:w-28" />
+        {/* Soft center frost glow */}
+        <div className="absolute left-1/2 top-1/2 h-[380px] w-[380px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-200/30 blur-3xl" />
+
+        {/* Splash snowfall */}
+        {[
+          { left: "10%", size: 7, dur: "7.5s", delay: "-1s" },
+          { left: "22%", size: 5, dur: "9s", delay: "-3s" },
+          { left: "34%", size: 8, dur: "8s", delay: "-5s" },
+          { left: "48%", size: 5, dur: "10s", delay: "-2s" },
+          { left: "61%", size: 7, dur: "7.8s", delay: "-4s" },
+          { left: "74%", size: 6, dur: "9.2s", delay: "-6s" },
+          { left: "86%", size: 7, dur: "8.4s", delay: "-1.5s" },
+          { left: "93%", size: 5, dur: "9.6s", delay: "-4.5s" },
+        ].map((f, i) => (
+          <span
+            key={i}
+            className="winter-splash-flake"
+            style={{
+              left: f.left,
+              width: `${f.size}px`,
+              height: `${f.size}px`,
+              animationDuration: f.dur,
+              animationDelay: f.delay,
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Pulsing frosty rings behind the clean logo mark */}
+      <div className="relative z-10 flex items-center justify-center">
+        <span className="flexpay-ring absolute h-24 w-24 rounded-[1.85rem] border-2 border-sky-300/60 sm:h-28 sm:w-28" />
+        <span className="flexpay-ring-delayed absolute h-24 w-24 rounded-[1.85rem] border-2 border-[#FF5200]/25 sm:h-28 sm:w-28" />
 
         {/* Clean Brand Logo Mark (no corner AI/sparkles badge) */}
-        <div className="flexpay-logo-pop relative flex h-24 w-24 items-center justify-center rounded-[1.85rem] bg-[#FF5200] text-white shadow-xl shadow-[#FF5200]/25 sm:h-28 sm:w-28">
+        <div className="flexpay-logo-pop relative flex h-24 w-24 items-center justify-center rounded-[1.85rem] bg-[#FF5200] text-white shadow-xl shadow-sky-900/15 ring-4 ring-white/90 sm:h-28 sm:w-28">
           <Wallet className="h-12 w-12 sm:h-14 sm:w-14" strokeWidth={2.1} />
         </div>
       </div>
 
       {/* thehungryminds Brand Wordmark + Title + Tagline */}
-      <div className="flexpay-fade-up mt-7 text-center">
+      <div className="flexpay-fade-up relative z-10 mt-7 text-center">
         <div className="text-lg font-extrabold tracking-tight sm:text-xl">
           <span className="text-slate-900">the</span>
           <span className="text-[#FF5200]">hungry</span>
@@ -96,7 +131,7 @@ export function SplashOverlay({ onDone }: SplashOverlayProps) {
       </div>
 
       {/* Progress Bar */}
-      <div className="mt-9 w-44 overflow-hidden rounded-full bg-[#FFF2EA] p-0.5 sm:w-52">
+      <div className="relative z-10 mt-9 w-44 overflow-hidden rounded-full bg-sky-100 p-0.5 ring-1 ring-sky-200/70 sm:w-52">
         <div className="flexpay-progress h-1.5 rounded-full bg-[#FF5200]" />
       </div>
 
@@ -106,7 +141,7 @@ export function SplashOverlay({ onDone }: SplashOverlayProps) {
           e.stopPropagation();
           handleSkip();
         }}
-        className="mt-5 inline-flex items-center justify-center rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400 transition hover:text-[#FF5200]"
+        className="relative z-10 mt-5 inline-flex items-center justify-center rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500 transition hover:text-[#FF5200]"
       >
         Tap anywhere to continue
       </button>

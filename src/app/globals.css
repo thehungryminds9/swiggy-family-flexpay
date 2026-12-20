@@ -4,13 +4,13 @@
   --color-swiggy: #ff5200;
   --color-swiggy-hover: #e64a00;
   --color-swiggy-dark: #d94700;
-  --color-surface-bg: #fff8f5;
-  --color-surface-card: #fffdfc;
-  --color-surface-tint: #fff7f2;
-  --color-surface-soft: #fff2ea;
-  --color-surface-peach: #ffede3;
-  --color-surface-border: #f2e6e0;
-  --color-surface-border-strong: #f2d8c9;
+  --color-surface-bg: #eef5fc;
+  --color-surface-card: #f8fbff;
+  --color-surface-tint: #eef5fd;
+  --color-surface-soft: #e3effa;
+  --color-surface-peach: #d7e8f7;
+  --color-surface-border: #d2e2f0;
+  --color-surface-border-strong: #b9d1e8;
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system,
     BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
@@ -19,14 +19,15 @@
 :root {
   color-scheme: light;
   --swiggy-orange: #ff5200;
-  --bg-warm: #fff8f5;
-  --card-bg: #fffdfc;
-  --border-warm: #f2e6e0;
+  --bg-warm: #eef5fc;
+  --card-bg: #f9fcff;
+  --border-warm: #d2e2f0;
 }
 
 html,
 body {
-  background-color: #fff8f5;
+  background: linear-gradient(180deg, #f4f9ff 0%, #eaf3fb 50%, #f1f7fd 100%);
+  background-attachment: fixed;
   color: #0f172a;
   font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system,
     sans-serif;
@@ -44,18 +45,20 @@ body {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Crisp warm card elevation matching MagicPath design */
+/* Frosty glass card elevation — Winter Theme */
 .flexpay-card {
-  background-color: #fffdfc;
-  border: 1px solid #f2e6e0;
+  background-color: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid #d2e2f0;
   border-radius: 1rem;
-  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.05),
-    0 1px 2px -1px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 6px 20px -12px rgba(14, 116, 144, 0.16),
+    0 1px 3px 0 rgba(15, 23, 42, 0.05);
 }
 
 .flexpay-hero-gradient {
-  background: linear-gradient(135deg, #ff5f14 0%, #ff5200 55%, #ec4300 100%);
-  box-shadow: 0 14px 32px -12px rgba(255, 82, 0, 0.45);
+  background: linear-gradient(135deg, #1d4ed8 0%, #0369a1 48%, #0f172a 100%);
+  box-shadow: 0 14px 34px -12px rgba(3, 105, 161, 0.45);
 }
 
 /* Prevent iOS Safari auto-zoom on form inputs */
@@ -187,7 +190,182 @@ a {
   .flexpay-ring-delayed,
   .flexpay-fade-up,
   .flexpay-fade-up-delayed,
-  .flexpay-progress {
+  .flexpay-progress,
+  .winter-cloud,
+  .winter-snowflake,
+  .winter-splash-flake {
     animation: none;
   }
+}
+
+/* ===================================================================== */
+/* WINTER THEME — Full-App Frosty Surfaces & Drifting Cloud Animations   */
+/* ===================================================================== */
+
+/* Remap warm peach/cream surfaces to crisp frosty winter sky hues */
+.bg-\[\#FFF8F5\] {
+  background-color: #edf4fb;
+}
+.bg-\[\#FFFDFC\] {
+  background-color: rgba(249, 252, 255, 0.94);
+}
+.bg-\[\#FFFDFC\]\/95 {
+  background-color: rgba(244, 249, 255, 0.88);
+}
+.bg-\[\#FFF7F2\] {
+  background-color: #e9f3fc;
+}
+.bg-\[\#FFF2EA\] {
+  background-color: #deedf9;
+}
+.bg-\[\#FFEDE3\] {
+  background-color: #d2e6f7;
+}
+.bg-\[\#FFE4D5\] {
+  background-color: #cbe1f5;
+}
+.border-\[\#F2E6E0\] {
+  border-color: #d2e2f0;
+}
+.border-\[\#F2E6E0\]\/70 {
+  border-color: rgba(210, 226, 240, 0.78);
+}
+.border-\[\#F2D8C9\] {
+  border-color: #b7d0e6;
+}
+.ring-\[\#F2E6E0\] {
+  --tw-ring-color: #d2e2f0;
+}
+.ring-\[\#F2D8C9\] {
+  --tw-ring-color: #b7d0e6;
+}
+.divide-\[\#F2E6E0\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #d2e2f0;
+}
+.hover\:bg-\[\#FFF7F2\]:hover {
+  background-color: #e4f0fb;
+}
+.hover\:bg-\[\#FFF2EA\]:hover {
+  background-color: #d8eaf8;
+}
+.hover\:bg-\[\#FFEDE3\]:hover {
+  background-color: #cae1f5;
+}
+.hover\:border-\[\#F2D8C9\]:hover {
+  border-color: #9dc2e2;
+}
+
+/* Soft drifting winter clouds for Splash Screen */
+.winter-cloud {
+  position: absolute;
+  border-radius: 9999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(219, 234, 254, 0.78) 100%
+  );
+  box-shadow: 0 18px 40px -16px rgba(56, 189, 248, 0.25);
+  filter: blur(0.4px);
+}
+
+.winter-cloud::before,
+.winter-cloud::after {
+  content: "";
+  position: absolute;
+  border-radius: 9999px;
+  background: inherit;
+}
+
+.winter-cloud::before {
+  width: 52%;
+  height: 118%;
+  top: -48%;
+  left: 16%;
+}
+
+.winter-cloud::after {
+  width: 40%;
+  height: 92%;
+  top: -32%;
+  right: 16%;
+}
+
+@keyframes winterCloudDriftA {
+  0% {
+    transform: translateX(-18px) translateY(0px);
+  }
+  50% {
+    transform: translateX(46px) translateY(-6px);
+  }
+  100% {
+    transform: translateX(-18px) translateY(0px);
+  }
+}
+
+@keyframes winterCloudDriftB {
+  0% {
+    transform: translateX(16px) translateY(0px);
+  }
+  50% {
+    transform: translateX(-44px) translateY(8px);
+  }
+  100% {
+    transform: translateX(16px) translateY(0px);
+  }
+}
+
+.winter-cloud-a {
+  animation: winterCloudDriftA 7s ease-in-out infinite;
+}
+.winter-cloud-b {
+  animation: winterCloudDriftB 8.5s ease-in-out infinite;
+}
+.winter-cloud-c {
+  animation: winterCloudDriftA 9.5s ease-in-out infinite;
+}
+.winter-cloud-d {
+  animation: winterCloudDriftB 7.8s ease-in-out infinite;
+}
+
+/* Subtle falling snowflakes across all screens */
+@keyframes winterSnowFall {
+  0% {
+    transform: translateY(-10vh) translateX(0px);
+  }
+  50% {
+    transform: translateY(50vh) translateX(14px);
+  }
+  100% {
+    transform: translateY(110vh) translateX(-10px);
+  }
+}
+
+.winter-snowflake {
+  position: absolute;
+  top: -12px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(186, 230, 253, 0.72) 100%
+  );
+  box-shadow: 0 0 6px rgba(125, 211, 252, 0.55);
+  animation-name: winterSnowFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.winter-splash-flake {
+  position: absolute;
+  top: -16px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 1) 0%,
+    rgba(125, 211, 252, 0.75) 100%
+  );
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.45);
+  animation-name: winterSnowFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
 }
