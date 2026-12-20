@@ -84,15 +84,18 @@ export function OverviewView({
 
   const handleToggleEditLimits = () => {
     if (editingLimits) {
-      if (draftMonthly < 100 || draftWeekly < 50 || draftPerOrder < 50) {
-        return;
-      }
       onUpdateLimits({
         monthlyLimit: draftMonthly,
         weeklyLimit: draftWeekly,
         perOrderLimit: draftPerOrder,
       });
-      if (draftWeekly <= draftMonthly && draftPerOrder <= draftWeekly) {
+      if (
+        draftMonthly >= 100 &&
+        draftWeekly >= 50 &&
+        draftPerOrder >= 50 &&
+        draftWeekly <= draftMonthly &&
+        draftPerOrder <= draftWeekly
+      ) {
         setEditingLimits(false);
       }
     } else {
@@ -487,11 +490,26 @@ export function OverviewView({
                           : "text-slate-900"
                     }`}
                   >
-                    {formatSignedINR(tx.familyAmount, tx.direction, tx.status)}
-                    {tx.status === "Declined" && (
-                      <span className="ml-1 text-[10px] font-semibold text-red-600">
-                        (Declined)
-                      </span>
+                    {tx.familyAmount === 0 && tx.orderTotal ? (
+                      <div className="text-right">
+                        <div>{formatINR(tx.orderTotal)}</div>
+                        <div className="text-[10px] font-medium text-slate-400">
+                          Paid by you
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        {formatSignedINR(
+                          tx.familyAmount,
+                          tx.direction,
+                          tx.status
+                        )}
+                        {tx.status === "Declined" && (
+                          <span className="ml-1 text-[10px] font-semibold text-red-600">
+                            (Declined)
+                          </span>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>
@@ -904,7 +922,10 @@ export function OverviewView({
             </button>
           </div>
           <div className="mt-3 divide-y divide-[#F2E6E0]">
-            {transactions.slice(0, 3).map((tx) => (
+            {transactions
+              .filter((tx) => tx.familyAmount > 0)
+              .slice(0, 3)
+              .map((tx) => (
               <div
                 key={tx.id}
                 className="flex items-center justify-between py-2.5 text-sm"

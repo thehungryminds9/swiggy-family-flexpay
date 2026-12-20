@@ -270,17 +270,29 @@ export function useFlexPayStore() {
     channelRef.current?.postMessage({ state });
   }, [state, hydrated]);
 
-  const syncMutation = useCallback(async (payload: Record<string, unknown>) => {
-    try {
-      await fetch("/api/flexpay", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-    } catch {
-      // optimistic UI already applied
-    }
-  }, []);
+  const syncMutation = useCallback(
+    async (payload: Record<string, unknown>) => {
+      try {
+        const res = await fetch("/api/flexpay", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+          const errJson = (await res.json().catch(() => ({}))) as {
+            error?: string;
+          };
+          if (errJson.error) {
+            pushToast(errJson.error, "error");
+          }
+          void loadRemoteState();
+        }
+      } catch {
+        // optimistic UI already applied locally
+      }
+    },
+    [loadRemoteState, pushToast]
+  );
 
   const markNotificationRead = useCallback((id: string) => {
     setState((prev) => {

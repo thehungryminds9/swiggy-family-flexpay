@@ -281,7 +281,7 @@ export function formatSignedINR(
   direction: TransactionRecord["direction"],
   status?: TransactionRecord["status"]
 ): string {
-  if (status === "Declined" || direction === "neutral") {
+  if (amount === 0 || status === "Declined" || direction === "neutral") {
     return `${formatINR(amount)}`;
   }
   return `${direction === "credit" ? "+" : "−"}${formatINR(amount)}`;

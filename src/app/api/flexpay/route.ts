@@ -362,6 +362,32 @@ export async function POST(req: NextRequest) {
         if (!b) throw new Error("Budget not found");
 
         if (data.familyAmount > 0) {
+          const weeklyLeft = Math.max(0, b.weekly_limit - b.weekly_spent);
+          const monthlyLeft = Math.max(0, b.monthly_limit - b.monthly_spent);
+          if (b.allowance_paused) {
+            return NextResponse.json(
+              {
+                error: "Family allowance is paused. Choose Personal UPI, Cash, or UPI + Cash.",
+                persisted: false,
+              },
+              { status: 400 }
+            );
+          }
+          if (
+            data.familyAmount > b.available_balance ||
+            data.familyAmount > b.per_order_limit ||
+            data.familyAmount > weeklyLeft ||
+            data.familyAmount > monthlyLeft
+          ) {
+            return NextResponse.json(
+              {
+                error:
+                  "Selected family contribution exceeds your remaining balance or spending limit.",
+                persisted: false,
+              },
+              { status: 400 }
+            );
+          }
           const nextBalance = Math.max(0, b.available_balance - data.familyAmount);
           await supabase
             .from("family_budgets")

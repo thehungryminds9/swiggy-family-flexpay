@@ -45,6 +45,10 @@ export function TransactionsView({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return transactions.filter((tx) => {
+      // Never leak zero-family solo student orders (UPI / COD / UPI+Cash) into Parent ledger
+      if (role === "parent" && tx.familyAmount === 0 && tx.txType === "food_order") {
+        return false;
+      }
       if (filter === "orders" && tx.txType !== "food_order") return false;
       if (filter === "parent_paid" && tx.txType !== "parent_paid_order")
         return false;
@@ -264,10 +268,19 @@ export function TransactionsView({
                               : "text-slate-900"
                         }`}
                       >
-                        {formatSignedINR(
-                          tx.familyAmount,
-                          tx.direction,
-                          tx.status
+                        {tx.familyAmount === 0 && tx.orderTotal ? (
+                          <div>
+                            <div>{formatINR(tx.orderTotal)}</div>
+                            <div className="text-[10px] font-medium text-slate-400">
+                              Paid by you
+                            </div>
+                          </div>
+                        ) : (
+                          formatSignedINR(
+                            tx.familyAmount,
+                            tx.direction,
+                            tx.status
+                          )
                         )}
                       </td>
                       <td className="px-4 py-4">
@@ -353,10 +366,19 @@ export function TransactionsView({
                             : "text-slate-900"
                       }`}
                     >
-                      {formatSignedINR(
-                        tx.familyAmount,
-                        tx.direction,
-                        tx.status
+                      {tx.familyAmount === 0 && tx.orderTotal ? (
+                        <div>
+                          <div>{formatINR(tx.orderTotal)}</div>
+                          <div className="text-[10px] font-medium text-slate-400">
+                            Paid by you
+                          </div>
+                        </div>
+                      ) : (
+                        formatSignedINR(
+                          tx.familyAmount,
+                          tx.direction,
+                          tx.status
+                        )
                       )}
                     </div>
                   </div>
@@ -469,7 +491,19 @@ export function TransactionsView({
                 )}
                 <div className="flex justify-between border-t border-[#F2D8C9] pt-2">
                   <span className="font-semibold text-slate-600">Status</span>
-                  <span className="font-bold text-emerald-700">
+                  <span
+                    className={`font-bold ${
+                      selectedTx.status === "Declined"
+                        ? "text-red-700"
+                        : selectedTx.status === "Refunded"
+                          ? "text-slate-600"
+                          : selectedTx.status === "Pending"
+                            ? "text-amber-700"
+                            : selectedTx.status === "Added"
+                              ? "text-sky-700"
+                              : "text-emerald-700"
+                    }`}
+                  >
                     {selectedTx.status}
                   </span>
                 </div>

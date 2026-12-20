@@ -449,6 +449,34 @@ export function OrderFoodView({
         )
       : 0;
 
+  const familyCapReason = useMemo(() => {
+    if (familyLink.status !== "connected") return "Family link is paused.";
+    if (budget.allowancePaused) return "Parent paused the family allowance.";
+    if (weeklyRemaining <= 0)
+      return `Weekly limit reached (${formatINR(budget.weeklySpent)} / ${formatINR(budget.weeklyLimit)} used).`;
+    if (monthlyRemaining <= 0)
+      return `Monthly limit reached (${formatINR(budget.monthlySpent)} / ${formatINR(budget.monthlyLimit)} used).`;
+    if (budget.availableBalance <= 0)
+      return "Family balance is ₹0. Request a top-up first.";
+    if (maxAllowedFamily < orderTotal) {
+      return `Capped at ${formatINR(maxAllowedFamily)} (Balance ${formatINR(budget.availableBalance)} · Per-order ${formatINR(budget.perOrderLimit)} · Weekly left ${formatINR(weeklyRemaining)} · Monthly left ${formatINR(monthlyRemaining)}).`;
+    }
+    return null;
+  }, [
+    budget.allowancePaused,
+    budget.availableBalance,
+    budget.monthlyLimit,
+    budget.monthlySpent,
+    budget.perOrderLimit,
+    budget.weeklyLimit,
+    budget.weeklySpent,
+    familyLink.status,
+    maxAllowedFamily,
+    monthlyRemaining,
+    orderTotal,
+    weeklyRemaining,
+  ]);
+
   const applyPreset = (
     mode: PaymentMode,
     desiredParent: number,
@@ -458,8 +486,24 @@ export function OrderFoodView({
     setFailureBanner(false);
     setPaymentGroup("split");
     setPaymentMode(mode);
-    setFamilyContrib(Math.min(desiredParent, maxAllowedFamily));
-    setStudentUpiShare(desiredUpi);
+    const cappedParent = Math.min(desiredParent, maxAllowedFamily);
+    setFamilyContrib(cappedParent);
+    if (mode === "flexpay_upi_cash") {
+      const remainder = Math.max(0, orderTotal - cappedParent);
+      setStudentUpiShare(
+        desiredUpi > 0 ? Math.min(desiredUpi, remainder) : Math.round(remainder / 2 / 10) * 10
+      );
+    } else {
+      setStudentUpiShare(desiredUpi);
+    }
+    if (desiredParent > 0 && cappedParent < desiredParent) {
+      onToast(
+        maxAllowedFamily === 0
+          ? familyCapReason ?? "No family limit remaining — use UPI + Cash instead."
+          : `Parent share capped at ${formatINR(cappedParent)} (your eligible limit).`,
+        "info"
+      );
+    }
   };
 
   const selectPaymentGroup = (groupId: PaymentGroupId) => {
@@ -467,7 +511,14 @@ export function OrderFoodView({
     setFailureBanner(false);
     const group = PAYMENT_GROUPS.find((g) => g.id === groupId);
     if (group && !group.modes.includes(paymentMode)) {
-      setPaymentMode(group.modes[0]);
+      const nextMode = group.modes[0];
+      setPaymentMode(nextMode);
+      if (
+        nextMode === "upi_cash" &&
+        (studentUpiShare <= 0 || studentUpiShare >= orderTotal)
+      ) {
+        setStudentUpiShare(Math.round(orderTotal / 2 / 10) * 10);
+      }
     }
   };
 
@@ -1385,6 +1436,20 @@ export function OrderFoodView({
                                 Math.round(orderTotal / 2 / 10) * 10
                               );
                             }
+                            if (
+                              (opt.id === "flexpay_upi" ||
+                                opt.id === "flexpay_cod" ||
+                                opt.id === "flexpay_upi_cash") &&
+                              familyContrib <= 0 &&
+                              maxAllowedFamily > 0
+                            ) {
+                              const nextParent = Math.min(150, maxAllowedFamily);
+                              setFamilyContrib(nextParent);
+                              if (opt.id === "flexpay_upi_cash") {
+                                const rem = Math.max(0, orderTotal - nextParent);
+                                setStudentUpiShare(Math.round(rem / 2 / 10) * 10);
+                              }
+                            }
                           }}
                           className={`flex w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left transition ${
                             active
@@ -1509,6 +1574,44 @@ export function OrderFoodView({
                       )}
                     </p>
 
+                    {(paymentMode === "flexpay_full" ||
+                      paymentMode === "flexpay_upi" ||
+                      paymentMode === "flexpay_cod" ||
+                      paymentMode === "flexpay_upi_cash") &&
+                      familyCapReason && (
+                        <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11px] leading-snug text-amber-900">
+                          <div>{familyCapReason}</div>
+                          {paymentMode === "flexpay_full" &&
+                            maxAllowedFamily > 0 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  applyPreset("flexpay_upi", maxAllowedFamily)
+                                }
+                                className="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-600 px-3 py-1 text-[10px] font-bold text-white hover:bg-amber-700"
+                              >
+                                Switch to Family ({formatINR(maxAllowedFamily)})
+                                + UPI
+                              </button>
+                            )}
+                          {maxAllowedFamily === 0 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                applyPreset(
+                                  "upi_cash",
+                                  0,
+                                  Math.round(orderTotal / 2 / 10) * 10
+                                )
+                              }
+                              className="mt-2 inline-flex items-center gap-1 rounded-full bg-indigo-600 px-3 py-1 text-[10px] font-bold text-white hover:bg-indigo-700"
+                            >
+                              Switch to UPI + Cash (no parent)
+                            </button>
+                          )}
+                        </div>
+                      )}
+
                     {(paymentMode === "upi_cash" ||
                       paymentMode === "flexpay_upi" ||
                       paymentMode === "flexpay_cod" ||
@@ -1528,12 +1631,13 @@ export function OrderFoodView({
                               type="range"
                               min={0}
                               max={maxAllowedFamily}
-                              step={10}
+                              step={maxAllowedFamily % 10 === 0 ? 10 : 1}
+                              disabled={maxAllowedFamily <= 0}
                               value={displayedSplit.parentLeg}
                               onChange={(e) =>
                                 setFamilyContrib(Number(e.target.value))
                               }
-                              className="flexpay-slider mt-2 w-full"
+                              className="flexpay-slider mt-2 w-full disabled:cursor-not-allowed disabled:opacity-50"
                               style={{
                                 background: `linear-gradient(to right, #FF5200 ${sliderPct}%, #FFE4D5 ${sliderPct}%)`,
                               }}
@@ -1559,7 +1663,16 @@ export function OrderFoodView({
                                 0,
                                 orderTotal - displayedSplit.parentLeg
                               )}
-                              step={10}
+                              step={
+                                Math.max(
+                                  0,
+                                  orderTotal - displayedSplit.parentLeg
+                                ) %
+                                  10 ===
+                                0
+                                  ? 10
+                                  : 1
+                              }
                               value={displayedSplit.upiLeg}
                               onChange={(e) =>
                                 setStudentUpiShare(Number(e.target.value))
