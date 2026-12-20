@@ -644,7 +644,7 @@ export function OrderFoodView({
                 type="button"
                 disabled={disabled}
                 onClick={() => goToStep(s.id)}
-                className={`flex items-center gap-2.5 rounded-2xl px-2.5 py-2 text-left transition sm:px-3.5 ${
+                className={`flex flex-col items-center justify-center gap-1 rounded-2xl px-1.5 py-2 text-center transition sm:flex-row sm:justify-start sm:gap-2.5 sm:px-3.5 sm:text-left ${
                   active
                     ? "bg-[#FFF2EA] ring-1 ring-[#FF5200]/40"
                     : done
@@ -663,9 +663,9 @@ export function OrderFoodView({
                 >
                   {done ? <Check className="h-3.5 w-3.5" /> : s.id}
                 </span>
-                <div className="min-w-0">
+                <div className="min-w-0 max-w-full">
                   <div
-                    className={`truncate text-xs font-bold sm:text-sm ${
+                    className={`truncate text-[11px] font-bold leading-tight sm:text-sm ${
                       active ? "text-[#D94700]" : "text-slate-900"
                     }`}
                   >
@@ -878,7 +878,7 @@ export function OrderFoodView({
                 <button
                   type="button"
                   onClick={() => goToStep(2)}
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#FF5200] px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#E64A00]"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#FF5200] px-6 py-3 text-center text-sm font-bold leading-none text-white shadow-md transition hover:bg-[#E64A00] sm:w-auto"
                 >
                   Ready to checkout
                   <ArrowRight className="h-4 w-4" />
@@ -1341,7 +1341,7 @@ export function OrderFoodView({
                           {g.title}
                         </span>
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold leading-none ${
                             active
                               ? "bg-[#FF5200] text-white"
                               : "bg-slate-100 text-slate-500"

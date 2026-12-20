@@ -533,14 +533,16 @@ export function AppShell({
                 key={item.id}
                 type="button"
                 onClick={() => handleNavigate(item.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold transition ${
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-semibold leading-tight transition ${
                   active ? "text-[#FF5200]" : "text-slate-400"
                 }`}
               >
                 <Icon
-                  className={`h-5 w-5 ${active ? "text-[#FF5200]" : "text-slate-400"}`}
+                  className={`h-5 w-5 shrink-0 ${active ? "text-[#FF5200]" : "text-slate-400"}`}
                 />
-                <span>{item.shortLabel}</span>
+                <span className="max-w-full truncate whitespace-nowrap">
+                  {item.shortLabel}
+                </span>
               </button>
             );
           })}
